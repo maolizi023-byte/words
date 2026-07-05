@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="单词大作战">
+<meta name="theme-color" content="#2b4d1e">
+<title>植物大战僵尸 · 译林英语单词大作战</title>
+<style>
+:root{
+  --grass1:#7ec850;--grass2:#8fd45f;--dark:#2b4d1e;--sun:#ffd93b;
+  --panel:#3d2b1f;--panel2:#5a4030;--red:#e74c3c;--blue:#3498db;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;user-select:none}
+body{background:linear-gradient(#1a3a12,#0d2008);min-height:100vh;color:#fff;overflow-x:hidden}
+button{cursor:pointer;border:none;font-family:inherit}
+.screen{display:none;max-width:1100px;margin:0 auto;padding:16px}
+.screen.active{display:block}
+
+/* ===== 开始界面 ===== */
+#titleBig{text-align:center;font-size:44px;font-weight:900;margin:18px 0 4px;
+  background:linear-gradient(#ffe95e,#ff9d2e);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 3px 0 rgba(0,0,0,.35);letter-spacing:2px}
+#subTitle{text-align:center;color:#bde08a;margin-bottom:18px;font-size:15px}
+.card{background:rgba(0,0,0,.35);border:2px solid #55803a;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.card h3{color:#ffd93b;font-size:16px;margin-bottom:10px}
+.bookBtns{display:flex;flex-wrap:wrap;gap:8px}
+.bookBtn{padding:10px 14px;border-radius:10px;background:#2f5220;color:#cfe9a8;font-size:15px;font-weight:700;border:2px solid #4a7a30;transition:.15s}
+.bookBtn:hover{transform:translateY(-2px)}
+.bookBtn.sel{background:#ffd93b;color:#4a3000;border-color:#fff2a8}
+.unitGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.unitChk{display:flex;align-items:center;gap:6px;background:#243d18;border:1px solid #3d6428;border-radius:8px;padding:7px 9px;font-size:13px;cursor:pointer;color:#d8eebc}
+.unitChk.sel{background:#4a7a30;color:#fff;border-color:#8fd45f}
+.unitChk .pct{margin-left:auto;font-size:11px;color:#ffd93b}
+.rowBtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.miniBtn{padding:6px 12px;border-radius:8px;background:#3d6428;color:#dff0c0;font-size:13px}
+.diffBtn{padding:8px 16px;border-radius:10px;background:#243d18;color:#cfe9a8;border:2px solid #3d6428;font-size:14px;font-weight:700}
+.diffBtn.sel{background:#e67e22;border-color:#ffc06a;color:#fff}
+#startBtn{display:block;margin:10px auto 30px;padding:16px 60px;font-size:24px;font-weight:900;border-radius:16px;
+  background:linear-gradient(#ffe95e,#ff9d2e);color:#5a3400;box-shadow:0 6px 0 #a05a10;transition:.1s}
+#startBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #a05a10}
+#startBtn:disabled{filter:grayscale(1);cursor:not-allowed}
+.statLine{font-size:13px;color:#bde08a;margin-top:4px}
+#wrongBtn{background:#8e44ad;color:#fff}
+
+/* ===== 游戏界面 ===== */
+#hud{display:flex;align-items:center;gap:14px;background:var(--panel);border-radius:12px;padding:8px 14px;margin-bottom:8px;flex-wrap:wrap}
+.hudItem{display:flex;align-items:center;gap:5px;font-weight:800;font-size:16px}
+.hudItem small{font-weight:400;color:#d9c6a8;font-size:11px}
+#sunCount{color:var(--sun)}
+#hud .spacer{flex:1}
+.hudBtn{background:#6b4f38;color:#f2e3c8;padding:6px 12px;border-radius:8px;font-size:13px}
+#shop{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.plantCard{width:86px;background:var(--panel2);border:2px solid #8a6a4a;border-radius:10px;padding:6px 4px;text-align:center;transition:.15s;position:relative}
+.plantCard .ico{font-size:26px}
+.plantCard .nm{font-size:11px;color:#f2e3c8;font-weight:700}
+.plantCard .cost{font-size:12px;color:var(--sun);font-weight:800}
+.plantCard.afford{border-color:#ffd93b}
+.plantCard.afford:hover{transform:translateY(-3px)}
+.plantCard.dim{filter:grayscale(.9);opacity:.55;cursor:not-allowed}
+.plantCard.armed{outline:3px solid #ffd93b;transform:translateY(-3px)}
+.plantCard .tip{display:none;position:absolute;bottom:105%;left:50%;transform:translateX(-50%);width:150px;background:#000c;padding:6px;border-radius:8px;font-size:11px;color:#eee;z-index:30;font-weight:400}
+.plantCard:hover .tip{display:block}
+
+#lawnWrap{position:relative;border:4px solid #4a3320;border-radius:12px;overflow:hidden;background:#6db14a}
+#lawn{position:relative;width:100%;height:420px}
+.lane{position:absolute;left:0;width:100%;height:20%;cursor:pointer}
+.lane:nth-child(odd){background:var(--grass1)}
+.lane:nth-child(even){background:var(--grass2)}
+.lane.pickable:hover{background:#ffe95e88}
+#houseCol{position:absolute;left:0;top:0;bottom:0;width:56px;background:linear-gradient(90deg,#7a4a22,#9a6432);display:flex;flex-direction:column;justify-content:space-around;align-items:center;font-size:26px;z-index:5;border-right:3px dashed #5a3416}
+.zombie{position:absolute;width:64px;text-align:center;z-index:10;transition:top .2s;pointer-events:none}
+.zombie .body{font-size:40px;display:inline-block;animation:walk .6s infinite alternate ease-in-out;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
+.zombie.boss .body{font-size:62px}
+.zombie .wtag{background:#111c;color:#fff;border-radius:8px;padding:2px 6px;font-size:13px;font-weight:800;white-space:nowrap;border:1px solid #666}
+.zombie.target .wtag{background:#c0392b;border-color:#ffd93b;color:#fff;box-shadow:0 0 10px #ffd93b}
+.zombie .hpbar{height:5px;background:#333;border-radius:3px;margin-top:2px;overflow:hidden}
+.zombie .hpbar i{display:block;height:100%;background:#2ecc71}
+@keyframes walk{from{transform:rotate(-4deg) translateY(0)}to{transform:rotate(4deg) translateY(-3px)}}
+.plant{position:absolute;font-size:34px;z-index:8;text-align:center;width:52px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.plant .php{height:4px;background:#333;border-radius:2px;overflow:hidden;margin-top:1px}
+.plant .php i{display:block;height:100%;background:#e67e22}
+.pea{position:absolute;font-size:18px;z-index:12}
+.boom{position:absolute;font-size:46px;z-index:20;animation:boomA .5s forwards}
+@keyframes boomA{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.8);opacity:0}}
+.sunDrop{position:absolute;font-size:30px;z-index:25;cursor:pointer;animation:sunFloat 1s infinite alternate;pointer-events:auto}
+@keyframes sunFloat{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+.floatTxt{position:absolute;z-index:26;font-weight:900;font-size:18px;animation:floatUp 1s forwards;pointer-events:none}
+@keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-40px)}}
+
+/* 答题面板 */
+#quiz{background:var(--panel);border-radius:12px;padding:12px 16px;margin-top:8px}
+#quizWord{text-align:center;font-size:30px;font-weight:900;color:#ffd93b;margin-bottom:2px;min-height:40px}
+#quizHint{text-align:center;font-size:13px;color:#d9c6a8;margin-bottom:10px;min-height:18px}
+#optWrap{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.optBtn{padding:12px 10px;border-radius:10px;background:#5a7a3a;color:#fff;font-size:17px;font-weight:700;border:2px solid #7aa050;transition:.1s;text-align:left}
+.optBtn .k{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;background:#0006;border-radius:6px;font-size:12px;margin-right:8px}
+.optBtn:hover{background:#6f9448}
+.optBtn.right{background:#27ae60;border-color:#7bed9f}
+.optBtn.wrong{background:#c0392b;border-color:#ff9c8a}
+#spellWrap{display:none;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+#spellInput{padding:12px 16px;font-size:22px;border-radius:10px;border:3px solid #ffd93b;background:#fffbe8;color:#333;width:280px;text-align:center;font-weight:700;letter-spacing:2px}
+#spellGo{padding:12px 24px;font-size:18px;font-weight:800;border-radius:10px;background:#e67e22;color:#fff}
+#speakBtn{background:none;font-size:22px;vertical-align:middle}
+#streakTag{color:#ff9d2e;font-weight:900}
+
+/* 结算 */
+.overlay{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:100}
+.overlay.active{display:flex}
+.obox{background:linear-gradient(#3d2b1f,#241812);border:3px solid #ffd93b;border-radius:18px;padding:30px 40px;text-align:center;max-width:520px;width:92%;max-height:85vh;overflow:auto}
+.obox h2{font-size:34px;margin-bottom:10px}
+.obox .big{font-size:60px}
+.obox p{color:#e8d9bd;margin:6px 0;font-size:15px}
+.obox .obtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.obox button{padding:12px 26px;font-size:17px;font-weight:800;border-radius:12px;background:linear-gradient(#ffe95e,#ff9d2e);color:#5a3400}
+.obox button.gray{background:#666;color:#eee}
+.wrongList{text-align:left;background:#0005;border-radius:10px;padding:10px;margin-top:10px;font-size:14px;max-height:180px;overflow:auto}
+.wrongList div{padding:3px 0;border-bottom:1px dashed #555}
+@media(max-width:700px){
+  #titleBig{font-size:30px}
+  #lawn{height:340px}
+  .zombie .body{font-size:32px}
+  .zombie.boss .body{font-size:48px}
+  #optWrap{grid-template-columns:1fr}
+  .optBtn{padding:9px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 开始界面 ================= -->
+<div class="screen active" id="scrStart">
+  <div id="titleBig">🌻 植物大战僵尸 🧟</div>
+  <div id="subTitle">译林版初中英语 · 七/八/九年级词汇大作战 —— 答对单词发射豌豆，守住你的大脑！</div>
+
+  <div class="card">
+    <h3>📚 第一步：选择册别</h3>
+    <div class="bookBtns" id="bookBtns"></div>
+    <div class="statLine" id="totalStat"></div>
+  </div>
+
+  <div class="card">
+    <h3>📖 第二步：选择单元（可多选）</h3>
+    <div class="rowBtns" style="margin-bottom:8px">
+      <button class="miniBtn" id="selAll">全选</button>
+      <button class="miniBtn" id="selNone">清空</button>
+      <button class="miniBtn" id="wrongBtn">💀 错词复仇战（只打错过的词）</button>
+    </div>
+    <div class="unitGrid" id="unitGrid"></div>
+  </div>
+
+  <div class="card">
+    <h3>⚔️ 第三步：选择难度</h3>
+    <div class="rowBtns" id="diffBtns">
+      <button class="diffBtn sel" data-d="0">🌱 轻松（僵尸慢悠悠）</button>
+      <button class="diffBtn" data-d="1">🔥 普通（有点压力）</button>
+      <button class="diffBtn" data-d="2">💀 地狱（僵尸狂潮）</button>
+    </div>
+    <div class="statLine">每答对 1 词 = 发射豌豆击杀僵尸 + 获得阳光☀️；答错僵尸会向前猛冲！每 8 只出现巨人僵尸，必须<b>拼写</b>才能击杀。单词答对 2 次即标记为「已掌握」，自动保存进度。</div>
+  </div>
+
+  <button id="startBtn">开 战 ！</button>
+</div>
+
+<!-- ================= 游戏界面 ================= -->
+<div class="screen" id="scrGame">
+  <div id="hud">
+    <div class="hudItem">☀️ <span id="sunCount">50</span></div>
+    <div class="hudItem">🧟 剩余 <span id="leftCount">0</span> 词</div>
+    <div class="hudItem">✅ <span id="killCount">0</span></div>
+    <div class="hudItem">连击 <span id="streakTag">x0</span></div>
+    <div class="spacer"></div>
+    <button class="hudBtn" id="sndBtn">🔊 音效</button>
+    <button class="hudBtn" id="quitBtn">🏳️ 撤退</button>
+  </div>
+
+  <div id="shop"></div>
+
+  <div id="lawnWrap">
+    <div id="lawn">
+      <div id="houseCol">🧠🧠🧠🧠🧠</div>
+    </div>
+  </div>
+
+  <div id="quiz">
+    <div id="quizWord">—</div>
+    <div id="quizHint"></div>
+    <div id="optWrap"></div>
+    <div id="spellWrap">
+      <input id="spellInput" autocomplete="off" placeholder="拼出这个单词…">
+      <button id="spellGo">发射🫛</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 结算弹窗 ================= -->
+<div class="overlay" id="ovWin">
+  <div class="obox">
+    <div class="big">🏆</div>
+    <h2 style="color:#ffd93b">胜利！僵尸被单词轰回老家</h2>
+    <p id="winStats"></p>
+    <div class="wrongList" id="winWrong"></div>
+    <div class="obtns">
+      <button onclick="game.restart()">再战一局</button>
+      <button class="gray" onclick="game.backHome()">返回选关</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="ovLose">
+  <div class="obox">
+    <div class="big">🧟🧠</div>
+    <h2 style="color:#e74c3c">僵尸吃掉了你的脑子…</h2>
+    <p id="loseStats"></p>
+    <div class="wrongList" id="loseWrong"></div>
+    <div class="obtns">
+      <button onclick="game.restart()">复仇！再来</button>
+      <button class="gray" onclick="game.backHome()">返回选关</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   词汇数据：译林版初中英语 七上/七下/八上/八下/九上/九下 核心词汇
+   格式: [英文, 词性, 中文]
+================================================================ */
+const VOCAB = {};
+VOCAB['7A']={name:'七年级上册',units:[
+{name:'Unit 1 This is me! 认识自我',words:[
+["grade","n.","年级"],["classmate","n.","同班同学"],["myself","pron.","我自己"],["introduce","v.","介绍"],["glad","adj.","高兴的"],
+["slim","adj.","苗条的"],["polite","adj.","有礼貌的"],["helpful","adj.","乐于助人的"],["clever","adj.","聪明的"],["hard-working","adj.","勤奋的"],
+["wear","v.","穿；戴"],["glasses","n.","眼镜"],["short","adj.","矮的；短的"],["tall","adj.","高的"],["strong","adj.","强壮的"],
+["born","adj.","出生的"],["master","n.","主人；大师"],["everyone","pron.","每个人"],["reading","n.","阅读"],["music","n.","音乐"],
+["over","prep.","超过"],["also","adv.","也"],["come from","短语","来自"],["good at","短语","擅长"],["each other","短语","互相"]
+]},
+{name:'Unit 2 Hobbies 兴趣爱好',words:[
+["hobby","n.","业余爱好"],["enjoy","v.","享受；喜欢"],["walking","n.","散步"],["swimming","n.","游泳"],["tennis","n.","网球"],
+["volleyball","n.","排球"],["badminton","n.","羽毛球"],["member","n.","成员"],["club","n.","俱乐部"],["free","adj.","空闲的"],
+["free time","短语","空闲时间"],["twice","adv.","两次"],["week","n.","星期"],["hope","v.","希望"],["dream","n.","梦想"],
+["true","adj.","真实的"],["come true","短语","实现"],["player","n.","运动员；选手"],["match","n.","比赛"],["win","v.","赢"],
+["team","n.","队伍"],["practise","v.","练习"],["really","adv.","真正地"],["fun","n.","乐趣"],["relaxing","adj.","令人放松的"]
+]},
+{name:'Unit 3 Welcome to our school 学校',words:[
+["welcome","v.","欢迎"],["visit","v.","参观；拜访"],["visitor","n.","参观者"],["subject","n.","学科"],["favourite","adj.","最喜欢的"],
+["biology","n.","生物"],["geography","n.","地理"],["history","n.","历史"],["maths","n.","数学"],["science","n.","科学"],
+["playground","n.","操场"],["library","n.","图书馆"],["hall","n.","大厅；礼堂"],["classroom","n.","教室"],["building","n.","建筑物"],
+["modern","adj.","现代的"],["borrow","v.","借入"],["far","adj.","远的"],["from...to...","短语","从……到……"],["lesson","n.","课"],
+["timetable","n.","课程表"],["interesting","adj.","有趣的"],["difficult","adj.","困难的"],["show sb around","短语","带某人参观"],["look forward to","短语","期待"]
+]},
+{name:'Unit 4 School days 学校生活',words:[
+["wake","v.","醒来"],["wake up","短语","醒来"],["early","adv.","早"],["late","adv.","迟"],["morning","n.","早晨"],
+["exercise","n.","锻炼；练习"],["do morning exercises","短语","做早操"],["breakfast","n.","早餐"],["lunch","n.","午餐"],["dinner","n.","晚餐"],
+["usually","adv.","通常"],["always","adv.","总是"],["sometimes","adv.","有时"],["never","adv.","从不"],["seldom","adv.","很少"],
+["activity","n.","活动"],["daily","adj.","每天的"],["luck","n.","运气"],["lucky","adj.","幸运的"],["chat","v.","聊天"],
+["homework","n.","家庭作业"],["finish","v.","完成"],["bedtime","n.","就寝时间"],["past","prep.","过（时间）"],["quarter","n.","一刻钟"]
+]},
+{name:'Unit 5 Fun festivals 节日',words:[
+["festival","n.","节日"],["celebrate","v.","庆祝"],["celebration","n.","庆祝活动"],["Christmas","n.","圣诞节"],["present","n.","礼物"],
+["gift","n.","礼物"],["Halloween","n.","万圣节前夕"],["dress up","短语","装扮"],["mask","n.","面具"],["special","adj.","特别的"],
+["moon","n.","月亮"],["mooncake","n.","月饼"],["full","adj.","满的"],["Mid-Autumn Festival","短语","中秋节"],["Spring Festival","短语","春节"],
+["dumpling","n.","饺子"],["red packet","短语","红包"],["family","n.","家庭"],["get together","短语","团聚"],["traditional","adj.","传统的"],
+["race","n.","比赛；竞赛"],["dragon","n.","龙"],["dragon boat","短语","龙舟"],["light","v./n.","点亮；灯"],["firework","n.","烟花"]
+]},
+{name:'Unit 6 Food and lifestyle 饮食',words:[
+["healthy","adj.","健康的"],["unhealthy","adj.","不健康的"],["health","n.","健康"],["lifestyle","n.","生活方式"],["diet","n.","日常饮食"],
+["hungry","adj.","饥饿的"],["thirsty","adj.","口渴的"],["snack","n.","零食"],["hamburger","n.","汉堡包"],["vegetable","n.","蔬菜"],
+["fruit","n.","水果"],["meat","n.","肉"],["beef","n.","牛肉"],["pork","n.","猪肉"],["carrot","n.","胡萝卜"],
+["energy","n.","能量"],["keep fit","短语","保持健康"],["important","adj.","重要的"],["need","v.","需要"],["meal","n.","一餐"],
+["sweet","adj./n.","甜的；糖果"],["taste","v.","尝起来"],["delicious","adj.","美味的"],["order","v.","点餐"],["menu","n.","菜单"]
+]},
+{name:'Unit 7 Shopping 购物',words:[
+["shopping","n.","购物"],["go shopping","短语","去购物"],["mall","n.","购物中心"],["shop","n./v.","商店；购物"],["shopkeeper","n.","店主"],
+["price","n.","价格"],["cheap","adj.","便宜的"],["expensive","adj.","昂贵的"],["cost","v.","花费"],["spend","v.","花（钱、时间）"],
+["pay","v.","付钱"],["pay for","短语","为……付款"],["money","n.","钱"],["pocket money","短语","零花钱"],["enough","adj.","足够的"],
+["wallet","n.","钱包"],["card","n.","卡片"],["discount","n.","折扣"],["try on","短语","试穿"],["fit","v.","合身"],
+["size","n.","尺寸"],["pair","n.","一双；一对"],["another","adj.","另一个"],["carry","v.","携带"],["take","v.","买下；拿走"]
+]},
+{name:'Unit 8 Fashion 服装时尚',words:[
+["fashion","n.","时尚"],["fashionable","adj.","时髦的"],["clothes","n.","衣服"],["style","n.","风格"],["design","v./n.","设计"],
+["designer","n.","设计师"],["colourful","adj.","色彩鲜艳的"],["cool","adj.","酷的"],["smart","adj.","漂亮的；聪明的"],["comfortable","adj.","舒适的"],
+["trainer","n.","运动鞋"],["boot","n.","靴子"],["scarf","n.","围巾"],["tie","n.","领带"],["blouse","n.","女衬衫"],
+["jacket","n.","夹克衫"],["jeans","n.","牛仔裤"],["coat","n.","外套"],["dress","n.","连衣裙"],["shirt","n.","衬衫"],
+["wool","n.","羊毛"],["cotton","n.","棉花"],["silk","n.","丝绸"],["leather","n.","皮革"],["show","n./v.","展示；表演"]
+]}
+]};
+VOCAB['7B']={name:'七年级下册',units:[
+{name:'Unit 1 Dream homes 梦想家园',words:[
+["dream","adj./n.","梦想的；梦"],["home","n.","家"],["country","n.","国家"],["capital","n.","首都"],["palace","n.","宫殿"],
+["centre","n.","中心"],["town","n.","城镇"],["flat","n.","公寓"],["balcony","n.","阳台"],["garden","n.","花园"],
+["kitchen","n.","厨房"],["bathroom","n.","浴室"],["dining room","短语","餐厅"],["sitting room","短语","客厅"],["bedroom","n.","卧室"],
+["floor","n.","楼层；地板"],["stair","n.","楼梯"],["own","adj./v.","自己的；拥有"],["share","v.","分享；合用"],["mile","n.","英里"],
+["sea","n.","大海"],["beach","n.","海滩"],["view","n.","景色"],["quiet","adj.","安静的"],["wooden","adj.","木制的"]
+]},
+{name:'Unit 2 Neighbourhood 社区邻里',words:[
+["neighbour","n.","邻居"],["neighbourhood","n.","社区；街坊"],["community","n.","社区"],["helpful","adj.","有帮助的"],["friendly","adj.","友好的"],
+["college","n.","学院"],["engineer","n.","工程师"],["fix","v.","修理"],["broken","adj.","坏了的"],["problem","n.","问题"],
+["check","v.","检查"],["lucky","adj.","幸运的"],["ready","adj.","准备好的"],["be ready to","短语","乐意做"],["skill","n.","技能"],
+["volunteer","n.","志愿者"],["elderly","adj.","年长的"],["alone","adj./adv.","独自"],["visit","v.","看望"],["help...with","短语","帮助某人做"],
+["someday","adv.","将来某一天"],["anything","pron.","任何事"],["something","pron.","某事"],["wrong","adj.","有毛病的；错误的"],["nearby","adj.","附近的"]
+]},
+{name:'Unit 3 Sunshine Town 阳光小镇',words:[
+["local","adj.","当地的"],["theatre","n.","剧院"],["museum","n.","博物馆"],["restaurant","n.","餐馆"],["hotel","n.","旅馆"],
+["hospital","n.","医院"],["station","n.","车站"],["underground","n.","地铁"],["airport","n.","机场"],["bridge","n.","桥"],
+["pollution","n.","污染"],["air","n.","空气"],["fresh","adj.","新鲜的"],["country music","短语","乡村音乐"],["western","adj.","西方的"],
+["souvenir","n.","纪念品"],["postcard","n.","明信片"],["exchange","n./v.","交换"],["student","n.","学生"],["invite","v.","邀请"],
+["arrive","v.","到达"],["distance","n.","距离"],["close to","短语","靠近"],["by the way","短语","顺便问一下"],["take a look","短语","看一看"]
+]},
+{name:'Unit 4 Finding your way 指路问路',words:[
+["way","n.","路；方法"],["follow","v.","跟随"],["direction","n.","方向"],["north","n.","北"],["south","n.","南"],
+["east","n.","东"],["west","n.","西"],["turn","v.","转弯"],["left","n./adv.","左边"],["right","n./adv.","右边"],
+["straight","adv.","笔直地"],["cross","v.","穿过"],["crossing","n.","十字路口"],["corner","n.","角落；拐角"],["traffic","n.","交通"],
+["traffic lights","短语","红绿灯"],["road","n.","公路"],["street","n.","街道"],["path","n.","小路"],["along","prep.","沿着"],
+["past","prep.","经过"],["between","prep.","在……之间"],["opposite","prep.","在……对面"],["behind","prep.","在……后面"],["get to","短语","到达"]
+]},
+{name:'Unit 5 Amazing things 奇妙的事物',words:[
+["amazing","adj.","令人惊奇的"],["amazed","adj.","感到惊奇的"],["strange","adj.","奇怪的"],["fact","n.","事实"],["dead","adj.","死的"],
+["die","v.","死"],["alive","adj.","活着的"],["bark","v.","狗叫"],["whisper","v.","低语"],["shout","v.","喊叫"],
+["suddenly","adv.","突然"],["frightened","adj.","害怕的"],["scared","adj.","恐惧的"],["nothing","pron.","没有东西"],["nobody","pron.","没有人"],
+["search","v.","搜寻"],["reply","v.","回答"],["happen","v.","发生"],["sound","n./v.","声音；听起来"],["turtle","n.","海龟"],
+["camel","n.","骆驼"],["survive","v.","幸存"],["desert","n.","沙漠"],["weigh","v.","称重；重达"],["planet","n.","行星"]
+]},
+{name:'Unit 6 Outdoor fun 户外乐趣',words:[
+["outdoor","adj.","户外的"],["camp","v./n.","野营"],["camping","n.","露营"],["riding","n.","骑马；骑行"],["cycling","n.","骑自行车"],
+["fishing","n.","钓鱼"],["hill","n.","小山"],["rabbit","n.","兔子"],["hole","n.","洞"],["pocket","n.","口袋"],
+["fall","v.","落下；摔倒"],["ground","n.","地面"],["deep","adj.","深的"],["low","adj.","低的"],["pass","v.","经过；传递"],
+["lock","n./v.","锁"],["key","n.","钥匙"],["rope","n.","绳子"],["climb","v.","爬"],["jump","v.","跳"],
+["kick","v.","踢"],["pick up","短语","捡起"],["run away","短语","逃跑"],["come across","短语","偶然遇见"],["in the end","短语","最后"]
+]},
+{name:'Unit 7 Abilities 能力',words:[
+["ability","n.","能力"],["able","adj.","有能力的"],["be able to","短语","能够"],["brave","adj.","勇敢的"],["bravery","n.","勇敢"],
+["fire","n.","火"],["smoke","n.","烟"],["burn","v.","燃烧"],["save","v.","救；节省"],["dangerous","adj.","危险的"],
+["danger","n.","危险"],["safe","adj.","安全的"],["safety","n.","安全"],["careful","adj.","小心的"],["careless","adj.","粗心的"],
+["hurt","v.","伤害"],["blanket","n.","毯子"],["pour","v.","倒；灌"],["rush","v.","冲"],["leg","n.","腿"],
+["arm","n.","手臂"],["voice","n.","嗓音"],["recommend","v.","推荐"],["award","n.","奖"],["proud","adj.","自豪的"]
+]},
+{name:'Unit 8 Pets 宠物',words:[
+["pet","n.","宠物"],["goldfish","n.","金鱼"],["parrot","n.","鹦鹉"],["feed","v.","喂养"],["hold","v.","抱；握"],
+["camera","n.","照相机"],["teach","v.","教"],["trick","n.","把戏；诡计"],["repeat","v.","重复"],["word","n.","单词；话语"],
+["gentle","adj.","温顺的"],["noisy","adj.","吵闹的"],["quietly","adv.","安静地"],["hunt","v.","打猎；搜寻"],["mouse","n.","老鼠"],
+["build","v.","建造"],["cage","n.","笼子"],["brush","v./n.","刷"],["tail","n.","尾巴"],["fur","n.","皮毛"],
+["take care of","短语","照顾"],["look after","短语","照料"],["all day","短语","一整天"],["make friends with","短语","与……交朋友"],["forget","v.","忘记"]
+]}
+]};
+VOCAB['8A']={name:'八年级上册',units:[
+{name:'Unit 1 Friends 朋友',words:[
+["honest","adj.","诚实的"],["secret","n.","秘密"],["keep secrets","短语","保守秘密"],["joy","n.","快乐"],["sadness","n.","悲伤"],
+["special","adj.","特别的"],["believe","v.","相信"],["true","adj.","忠实的"],["generous","adj.","慷慨的"],["willing","adj.","乐意的"],
+["voluntary","adj.","自愿的"],["humorous","adj.","幽默的"],["joke","n.","笑话"],["bored","adj.","无聊的"],["knowledge","n.","知识"],
+["eyesight","n.","视力"],["personality","n.","个性"],["straight","adj.","直的"],["sense","n.","感觉；观念"],["humour","n.","幽默"],
+["fit","adj.","健康的"],["seat","n.","座位"],["advice","n.","建议"],["problem","n.","问题"],["solve","v.","解决"]
+]},
+{name:'Unit 2 School life 学校生活',words:[
+["British","adj.","英国的"],["American","adj.","美国的"],["mixed","adj.","混合的"],["nearly","adv.","将近"],["drama","n.","戏剧"],
+["fewer","adj.","更少的"],["less","adj.","更少的"],["least","adj.","最少的"],["hero","n.","英雄"],["article","n.","文章"],
+["taste","n.","品味；味道"],["monitor","n.","班长"],["extra","adj.","额外的"],["offer","v.","提供"],["foreign","adj.","外国的"],
+["language","n.","语言"],["French","n.","法语"],["German","n.","德语"],["senior","adj.","高级的"],["recently","adv.","最近"],
+["achieve","v.","实现；取得"],["grade","n.","分数；等级"],["celebrate","v.","庆祝"],["as well as","短语","也；和"],["end-of-year","adj.","年末的"]
+]},
+{name:'Unit 3 A day out 外出的一天',words:[
+["trip","n.","旅行"],["exercise","v.","锻炼"],["boring","adj.","无聊的"],["hate","v.","讨厌"],["experience","n.","经历"],
+["invite","v.","邀请"],["invitation","n.","邀请"],["president","n.","总统"],["statue","n.","雕像"],["model","n.","模型"],
+["steel","n.","钢"],["metal","n.","金属"],["stone","n.","石头"],["helmet","n.","头盔"],["wide","adj.","宽的"],
+["world-famous","adj.","世界闻名的"],["sight","n.","景点；视力"],["tourist","n.","游客"],["traffic jam","短语","交通堵塞"],["finally","adv.","最终"],
+["amazed","adj.","惊讶的"],["itself","pron.","它自己"],["support","v./n.","支持"],["cheer for","短语","为……欢呼"],["make it","短语","成功；赶上"]
+]},
+{name:'Unit 4 Do it yourself 自己动手',words:[
+["DIY","缩写","自己动手做"],["terrible","adj.","糟糕的"],["mistake","n.","错误"],["once","adv.","一次；曾经"],["shelf","n.","架子"],
+["hammer","n.","锤子"],["nail","n.","钉子"],["glue","n.","胶水"],["scissors","n.","剪刀"],["tape","n.","胶带"],
+["paint","v./n.","油漆；涂料"],["brush","n.","刷子"],["ceiling","n.","天花板"],["pipe","n.","管子"],["mess","n.","杂乱"],
+["attend","v.","参加"],["course","n.","课程"],["decorate","v.","装饰"],["instruction","n.","指导；说明"],["stick","v.","粘贴"],
+["rose","n.","玫瑰"],["ourselves","pron.","我们自己"],["not only...but also","短语","不但……而且"],["fill...with","短语","用……装满"],["be crazy about","短语","对……着迷"]
+]},
+{name:'Unit 5 Wild animals 野生动物',words:[
+["wild","adj.","野生的"],["giant panda","短语","大熊猫"],["bear","n.","熊"],["wolf","n.","狼"],["squirrel","n.","松鼠"],
+["insect","n.","昆虫"],["bamboo","n.","竹子"],["shoot","n.","嫩芽"],["cub","n.","幼崽"],["reserve","n.","保护区"],
+["protect","v.","保护"],["protection","n.","保护"],["endangered","adj.","濒危的"],["extinct","adj.","灭绝的"],["disappear","v.","消失"],
+["hunter","n.","猎人"],["hunt","v.","猎杀"],["skin","n.","皮；皮肤"],["medicine","n.","药"],["forest","n.","森林"],
+["action","n.","行动"],["take action","短语","采取行动"],["result","n.","结果"],["as a result","短语","结果"],["in danger","短语","处于危险中"]
+]},
+{name:'Unit 6 Birdwatching 观鸟',words:[
+["birdwatching","n.","观鸟"],["crane","n.","鹤"],["swan","n.","天鹅"],["seagull","n.","海鸥"],["sparrow","n.","麻雀"],
+["feather","n.","羽毛"],["wing","n.","翅膀"],["wetland","n.","湿地"],["nature","n.","自然"],["natural","adj.","自然的"],
+["area","n.","地区"],["provide","v.","提供"],["shelter","n.","庇护所"],["space","n.","空间"],["society","n.","协会；社会"],
+["member","n.","成员"],["count","v.","数；清点"],["record","v./n.","记录"],["describe","v.","描述"],["important","adj.","重要的"],
+["importance","n.","重要性"],["fisherman","n.","渔民"],["tourism","n.","旅游业"],["prevent","v.","阻止"],["at present","短语","目前"]
+]},
+{name:'Unit 7 Seasons 四季',words:[
+["season","n.","季节"],["spring","n.","春天"],["summer","n.","夏天"],["autumn","n.","秋天"],["winter","n.","冬天"],
+["weather","n.","天气"],["temperature","n.","温度"],["degree","n.","度"],["snowy","adj.","下雪的"],["rainy","adj.","下雨的"],
+["cloudy","adj.","多云的"],["sunny","adj.","晴朗的"],["windy","adj.","有风的"],["foggy","adj.","有雾的"],["storm","n.","暴风雨"],
+["shower","n.","阵雨"],["snowman","n.","雪人"],["snowball","n.","雪球"],["harvest","n./v.","收获"],["crop","n.","庄稼"],
+["melt","v.","融化"],["blow","v.","吹"],["poem","n.","诗"],["poet","n.","诗人"],["forecast","n.","预报"]
+]},
+{name:'Unit 8 Natural disasters 自然灾害',words:[
+["disaster","n.","灾难"],["natural disaster","短语","自然灾害"],["earthquake","n.","地震"],["flood","n.","洪水"],["typhoon","n.","台风"],
+["thunder","n.","雷"],["lightning","n.","闪电"],["crash","v.","撞击"],["accident","n.","事故"],["wash away","短语","冲走"],
+["shake","v.","摇晃"],["slightly","adv.","轻微地"],["wildly","adv.","猛烈地"],["direction","n.","方向"],["scream","v.","尖叫"],
+["calm","adj.","镇静的"],["calm down","短语","冷静下来"],["dark","adj.","黑暗的"],["alive","adj.","活着的"],["trap","v.","困住"],
+["survivor","n.","幸存者"],["rescue","v./n.","营救"],["clear up","短语","放晴；清理"],["at last","短语","最后"],["run in all directions","短语","四处奔跑"]
+]}
+]};
+VOCAB['8B']={name:'八年级下册',units:[
+{name:'Unit 1 Past and present 今昔对比',words:[
+["past","n.","过去"],["present","n.","现在"],["since","prep./conj.","自从"],["marry","v.","结婚"],["married","adj.","已婚的"],
+["block","n.","街区；大楼"],["southern","adj.","南方的"],["northern","adj.","北方的"],["transport","n.","交通运输"],["condition","n.","条件；状况"],
+["improve","v.","改善"],["environment","n.","环境"],["realize","v.","意识到"],["impossible","adj.","不可能的"],["factory","n.","工厂"],
+["narrow","adj.","狭窄的"],["dirty","adj.","脏的"],["rubbish","n.","垃圾"],["everywhere","adv.","到处"],["situation","n.","形势"],
+["turn...into","短语","把……变成"],["in some ways","短语","在某些方面"],["from time to time","短语","不时"],["take place","短语","发生"],["communication","n.","交流"]
+]},
+{name:'Unit 2 Travelling 旅行',words:[
+["travel","v./n.","旅行"],["traveller","n.","旅行者"],["journey","n.","旅程"],["abroad","adv.","在国外"],["cartoon","n.","卡通"],
+["character","n.","角色；性格"],["castle","n.","城堡"],["magic","adj./n.","有魔力的；魔法"],["parade","n.","游行"],["speed","n.","速度"],
+["ride","n./v.","乘坐；骑"],["roller coaster","短语","过山车"],["exciting","adj.","令人兴奋的"],["excited","adj.","兴奋的"],["fantastic","adj.","极好的"],
+["wonderful","adj.","精彩的"],["couple","n.","夫妇；一对"],["a couple of","短语","几个"],["pity","n.","遗憾"],["sailing","n.","帆船运动"],
+["surfing","n.","冲浪"],["delicious","adj.","美味的"],["seafood","n.","海鲜"],["take photos","短语","拍照"],["can't wait to","短语","迫不及待"]
+]},
+{name:'Unit 3 Online tours 网上之旅',words:[
+["online","adj./adv.","在线的"],["Internet","n.","互联网"],["search","v./n.","搜索"],["engine","n.","引擎"],["search engine","短语","搜索引擎"],
+["keyboard","n.","键盘"],["mouse","n.","鼠标"],["screen","n.","屏幕"],["click","v.","点击"],["download","v.","下载"],
+["information","n.","信息"],["send","v.","发送"],["receive","v.","接收"],["email","n.","电子邮件"],["message","n.","信息"],
+["website","n.","网站"],["design","v.","设计"],["state","n.","州"],["island","n.","岛"],["harbour","n.","海港"],
+["symbol","n.","象征"],["musical","n.","音乐剧"],["date back to","短语","追溯到"],["all over the world","短语","全世界"],["at the top of","短语","在……顶端"]
+]},
+{name:'Unit 4 A good read 一本好书',words:[
+["read","n.","读物"],["novel","n.","小说"],["writer","n.","作家"],["author","n.","作者"],["bookworm","n.","书虫"],
+["knowledge","n.","知识"],["treasure","n.","财富；宝藏"],["adventure","n.","冒险"],["ourselves","pron.","我们自己"],["German","adj.","德国的"],
+["publish","v.","出版"],["chapter","n.","章节"],["page","n.","页"],["print","v.","印刷"],["sailor","n.","水手"],
+["tiny","adj.","极小的"],["giant","adj./n.","巨大的；巨人"],["tie","v.","捆绑"],["untie","v.","解开"],["escape","v.","逃跑"],
+["attack","v./n.","攻击"],["intelligent","adj.","聪明的"],["consider","v.","考虑"],["succeed","v.","成功"],["give up","短语","放弃"]
+]},
+{name:'Unit 5 Good manners 文明礼仪',words:[
+["manner","n.","礼貌；方式"],["polite","adj.","有礼貌的"],["impolite","adj.","不礼貌的"],["behave","v.","表现"],["behaviour","n.","行为"],
+["public","adj./n.","公共的；公众"],["in public","短语","公开地"],["queue","v./n.","排队"],["obey","v.","遵守"],["rule","n.","规则"],
+["keep quiet","短语","保持安静"],["greet","v.","问候"],["bow","v.","鞠躬"],["kiss","v./n.","亲吻"],["conversation","n.","交谈"],
+["avoid","v.","避免"],["topic","n.","话题"],["weather","n.","天气"],["push","v.","推挤"],["pick","v.","采摘"],
+["litter","v./n.","乱扔垃圾"],["fetch","v.","去取来"],["drop litter","短语","扔垃圾"],["at all times","短语","随时"],["break the rules","短语","违反规则"]
+]},
+{name:'Unit 6 Sunshine for all 关爱他人',words:[
+["blind","adj.","失明的"],["deaf","adj.","失聪的"],["disabled","adj.","残疾的"],["disability","n.","残疾"],["athlete","n.","运动员"],
+["event","n.","比赛项目；事件"],["Special Olympics","短语","特殊奥运会"],["meaningful","adj.","有意义的"],["donate","v.","捐赠"],["donation","n.","捐赠"],
+["charity","n.","慈善机构"],["organization","n.","组织"],["train","v.","训练"],["training","n.","训练"],["task","n.","任务"],
+["similar","adj.","相似的"],["necessary","adj.","必要的"],["confident","adj.","自信的"],["confidence","n.","信心"],["deed","n.","行为"],
+["kindness","n.","善良"],["wheelchair","n.","轮椅"],["make a difference","短语","有影响；起作用"],["cheer sb on","短语","为某人加油"],["do one's best","短语","尽最大努力"]
+]},
+{name:'Unit 7 International charities 国际慈善',words:[
+["international","adj.","国际的"],["medical","adj.","医疗的"],["operation","n.","手术"],["operate","v.","做手术"],["patient","n.","病人"],
+["cure","v./n.","治愈"],["treat","v.","治疗；对待"],["treatment","n.","治疗"],["proud","adj.","自豪的"],["pride","n.","自豪"],
+["grateful","adj.","感激的"],["afford","v.","负担得起"],["development","n.","发展"],["further","adj.","进一步的"],["education","n.","教育"],
+["train","v.","培训"],["nurse","n.","护士"],["improve","v.","改进"],["lack","n./v.","缺乏"],["poor","adj.","贫穷的"],
+["rich","adj.","富有的"],["leader","n.","领导者"],["set up","短语","建立"],["carry on","短语","继续"],["pay attention to","短语","关注"]
+]},
+{name:'Unit 8 A green world 绿色世界',words:[
+["green","adj.","环保的；绿色的"],["environment","n.","环境"],["recycle","v.","回收利用"],["reuse","v.","再利用"],["reduce","v.","减少"],
+["plastic","n./adj.","塑料（的）"],["paper","n.","纸"],["glass","n.","玻璃"],["energy","n.","能源"],["save energy","短语","节约能源"],
+["power","n.","能量；电力"],["solar","adj.","太阳能的"],["wind power","短语","风能"],["coal","n.","煤"],["oil","n.","石油"],
+["pollute","v.","污染"],["harmful","adj.","有害的"],["chemical","n.","化学品"],["law","n.","法律"],["government","n.","政府"],
+["public transport","短语","公共交通"],["instead of","短语","代替"],["depend on","短语","依靠"],["throw away","短语","扔掉"],["protect the environment","短语","保护环境"]
+]}
+]};
+VOCAB['9A']={name:'九年级上册',units:[
+{name:'Unit 1 Know yourself 认识自己',words:[
+["creative","adj.","有创造力的"],["curious","adj.","好奇的"],["energetic","adj.","精力充沛的"],["modest","adj.","谦虚的"],["organized","adj.","有条理的"],
+["orderly","adj.","有秩序的"],["active","adj.","活跃的"],["either","conj.","（否定）也"],["neither","conj.","两者都不"],["attention","n.","注意"],
+["pay attention to","短语","注意"],["detail","n.","细节"],["surgeon","n.","外科医生"],["patient","adj.","耐心的"],["impatient","adj.","没耐心的"],
+["pioneer","n.","先锋"],["sculpture","n.","雕塑"],["standard","n.","标准"],["high standards","短语","高标准"],["mistake","n.","错误"],
+["accountant","n.","会计"],["personality","n.","性格"],["suit","v.","适合"],["connection","n.","联系"],["born","adj.","天生的"]
+]},
+{name:'Unit 2 Colours 色彩',words:[
+["colour","n.","颜色"],["rainbow","n.","彩虹"],["cream","n.","奶油色；奶油"],["purple","n./adj.","紫色"],["grey","n./adj.","灰色"],
+["represent","v.","代表"],["mood","n.","心情"],["calm","adj.","平静的"],["peaceful","adj.","平和的"],["sadness","n.","悲伤"],
+["wisdom","n.","智慧"],["envy","n./v.","嫉妒"],["jealous","adj.","嫉妒的"],["strength","n.","力量"],["power","n.","力量；权力"],
+["energy","n.","能量"],["warmth","n.","温暖"],["heat","n.","热"],["difficulty","n.","困难"],["decision","n.","决定"],
+["make a decision","短语","做决定"],["prefer","v.","更喜欢"],["relaxed","adj.","放松的"],["cheer up","短语","使振奋"],["would rather","短语","宁愿"]
+]},
+{name:'Unit 3 Teenage problems 青少年问题',words:[
+["teenage","adj.","青少年的"],["teenager","n.","青少年"],["deal","v.","处理"],["deal with","短语","处理"],["stress","n.","压力"],
+["stressed","adj.","感到压力的"],["cause","v./n.","引起；原因"],["offer","v.","提供"],["suggestion","n.","建议"],["choice","n.","选择"],
+["choose","v.","选择"],["manage","v.","设法做到；管理"],["outdoor activity","短语","户外活动"],["stay up","短语","熬夜"],["hardly","adv.","几乎不"],
+["exam","n.","考试"],["mark","n.","分数"],["disappointed","adj.","失望的"],["disappointing","adj.","令人失望的"],["reasonable","adj.","合理的"],
+["strict","adj.","严格的"],["value","v./n.","重视；价值"],["quarrel","v./n.","争吵"],["worth","adj.","值得的"],["allow sb to do","短语","允许某人做"]
+]},
+{name:'Unit 4 Growing up 成长',words:[
+["grow up","短语","成长"],["challenge","n./v.","挑战"],["develop","v.","发展"],["skill","n.","技能"],["require","v.","需要；要求"],
+["basketball","n.","篮球"],["court","n.","球场"],["training","n.","训练"],["succeed","v.","成功"],["success","n.","成功"],
+["successful","adj.","成功的"],["failure","n.","失败"],["fail","v.","失败"],["overcome","v.","克服"],["difficulty","n.","困难"],
+["kindergarten","n.","幼儿园"],["youth","n.","青春；青年"],["experience","n./v.","经验；经历"],["knowledge","n.","知识"],["explore","v.","探索"],
+["dare","v.","敢于"],["opportunity","n.","机会"],["at times","短语","有时"],["give up","短语","放弃"],["never mind","短语","没关系"]
+]},
+{name:'Unit 5 Art world 艺术世界',words:[
+["art","n.","艺术"],["artist","n.","艺术家"],["musician","n.","音乐家"],["composer","n.","作曲家"],["compose","v.","作曲"],
+["opera","n.","歌剧"],["concert","n.","音乐会"],["instrument","n.","乐器"],["violin","n.","小提琴"],["piano","n.","钢琴"],
+["perform","v.","表演"],["performance","n.","表演"],["stage","n.","舞台"],["audience","n.","观众"],["applause","n.","掌声"],
+["masterpiece","n.","杰作"],["painting","n.","绘画"],["gallery","n.","美术馆"],["talent","n.","天赋"],["gifted","adj.","有天赋的"],
+["ordinary","adj.","普通的"],["unusual","adj.","不寻常的"],["classical","adj.","古典的"],["folk","adj.","民间的"],["put on","短语","上演"]
+]},
+{name:'Unit 6 TV programmes 电视节目',words:[
+["programme","n.","节目"],["channel","n.","频道"],["documentary","n.","纪录片"],["comedy","n.","喜剧"],["chat show","短语","访谈节目"],
+["director","n.","导演"],["cover","v.","报道；覆盖"],["report","v./n.","报道"],["live","adj./adv.","现场直播的"],["current affairs","短语","时事"],
+["horror","n.","恐怖"],["scary","adj.","吓人的"],["murder","n./v.","谋杀"],["mystery","n.","神秘的事物"],["case","n.","案件"],
+["disturb","v.","打扰"],["fan","n.","迷；粉丝"],["vote","v./n.","投票"],["online","adv.","在线"],["update","v.","更新"],
+["latest","adj.","最新的"],["weekly","adj.","每周的"],["announce","v.","宣布"],["take one's seat","短语","就座"],["keep up with","短语","跟上"]
+]},
+{name:'Unit 7 Films 电影',words:[
+["film","n.","电影"],["actor","n.","男演员"],["actress","n.","女演员"],["industry","n.","行业；工业"],["western","n.","西部片"],
+["action film","短语","动作片"],["science fiction","短语","科幻"],["romantic","adj.","浪漫的"],["scene","n.","场景"],["script","n.","剧本"],
+["play a role","短语","扮演角色"],["character","n.","角色"],["lifetime","n.","一生"],["all the time","短语","一直"],["attract","v.","吸引"],
+["attractive","adj.","有吸引力的"],["beauty","n.","美；美人"],["insist","v.","坚持"],["insist on","短语","坚持"],["mark","v.","标志"],
+["award","n.","奖项"],["win an award","短语","获奖"],["career","n.","职业生涯"],["charming","adj.","迷人的"],["pass away","短语","去世"]
+]},
+{name:'Unit 8 Detective stories 侦探故事',words:[
+["detective","n.","侦探"],["crime","n.","犯罪"],["criminal","n.","罪犯"],["murderer","n.","凶手"],["victim","n.","受害者"],
+["suspect","n./v.","嫌疑人；怀疑"],["witness","n.","目击者"],["clue","n.","线索"],["evidence","n.","证据"],["prove","v.","证明"],
+["guilty","adj.","有罪的"],["blood","n.","血"],["bleed","v.","流血"],["steal","v.","偷"],["theft","n.","盗窃"],
+["wound","n.","伤口"],["knife","n.","刀"],["gun","n.","枪"],["arrest","v.","逮捕"],["charge","v.","指控"],
+["scene of the crime","短语","犯罪现场"],["breathe","v.","呼吸"],["truth","n.","真相"],["lie","n./v.","谎言；说谎"],["so far","短语","到目前为止"]
+]}
+]};
+VOCAB['9B']={name:'九年级下册',units:[
+{name:'Unit 1 Asia 亚洲',words:[
+["Asia","n.","亚洲"],["Asian","adj.","亚洲的"],["continent","n.","大洲"],["population","n.","人口"],["temple","n.","寺庙"],
+["the Great Wall","短语","长城"],["the Palace Museum","短语","故宫"],["wonder","n.","奇迹"],["step","n.","台阶；步骤"],["climb","v.","攀登"],
+["ancient","adj.","古代的"],["emperor","n.","皇帝"],["dynasty","n.","朝代"],["stretch","v.","延伸"],["altogether","adv.","总共"],
+["opera","n.","戏曲"],["Beijing opera","短语","京剧"],["tea house","短语","茶馆"],["dessert","n.","甜点"],["roast duck","短语","烤鸭"],
+["scenery","n.","风景"],["southeast","n.","东南"],["northwest","n.","西北"],["be famous for","短语","以……闻名"],["millions of","短语","数百万的"]
+]},
+{name:'Unit 2 Great people 伟人',words:[
+["great","adj.","伟大的"],["astronaut","n.","宇航员"],["spacecraft","n.","宇宙飞船"],["space","n.","太空"],["universe","n.","宇宙"],
+["gravity","n.","重力"],["land","v.","着陆"],["step","v.","踏；迈步"],["mankind","n.","人类"],["human","n./adj.","人；人类的"],
+["scientist","n.","科学家"],["research","n./v.","研究"],["discover","v.","发现"],["discovery","n.","发现"],["invent","v.","发明"],
+["invention","n.","发明"],["prize","n.","奖"],["the Nobel Prize","短语","诺贝尔奖"],["physics","n.","物理学"],["chemistry","n.","化学"],
+["promise","v./n.","承诺"],["devote","v.","奉献"],["devote...to","短语","把……奉献给"],["give one's life to","短语","献身于"],["set an example","短语","树立榜样"]
+]},
+{name:'Unit 3 Robots 机器人',words:[
+["robot","n.","机器人"],["technology","n.","技术"],["laziness","n.","懒惰"],["housework","n.","家务"],["iron","v./n.","熨烫；铁"],
+["explore","v.","探索"],["Mars","n.","火星"],["program","v./n.","编程；程序"],["order","n./v.","命令"],["obey","v.","服从"],
+["control","v./n.","控制"],["out of control","短语","失控"],["in order","短语","正常"],["out of order","短语","出故障"],["spare","adj.","空闲的"],
+["spare time","短语","空闲时间"],["quality","n.","质量"],["satisfy","v.","使满意"],["satisfaction","n.","满意"],["complaint","n.","抱怨"],
+["complain","v.","抱怨"],["salary","n.","工资"],["scan","v.","扫描"],["virus","n.","病毒"],["from now on","短语","从今以后"]
+]},
+{name:'Unit 4 Life on Mars 火星生活',words:[
+["life","n.","生活；生命"],["planet","n.","行星"],["Earth","n.","地球"],["float","v.","漂浮"],["spaceship","n.","宇宙飞船"],
+["speed","n.","速度"],["at the speed of","短语","以……的速度"],["light","n.","光"],["oxygen","n.","氧气"],["carbon dioxide","短语","二氧化碳"],
+["breathe","v.","呼吸"],["gravity","n.","引力"],["float away","短语","飘走"],["boot","n.","靴子"],["be made of","短语","由……制成"],
+["settle","v.","定居"],["settler","n.","移居者"],["journey","n.","旅程"],["take up","短语","占用"],["perhaps","adv.","也许"],
+["environment","n.","环境"],["pollute","v.","污染"],["crowded","adj.","拥挤的"],["compare","v.","比较"],["compared with","短语","与……相比"]
+]}
+]};
+
+
+/* ================================================================
+   进度存储
+================================================================ */
+const store = {
+  key:'pvz_yilin_progress', wkey:'pvz_yilin_wrong',
+  data:{}, wrong:{},
+  load(){ try{this.data=JSON.parse(localStorage.getItem(this.key))||{};}catch(e){this.data={}}
+          try{this.wrong=JSON.parse(localStorage.getItem(this.wkey))||{};}catch(e){this.wrong={}} },
+  save(){ localStorage.setItem(this.key,JSON.stringify(this.data));
+          localStorage.setItem(this.wkey,JSON.stringify(this.wrong)); },
+  hit(w){ this.data[w]=(this.data[w]||0)+1; if(this.data[w]>=2) delete this.wrong[w]; this.save(); },
+  miss(w,cn){ this.data[w]=0; this.wrong[w]=cn; this.save(); },
+  mastered(w){ return (this.data[w]||0)>=2; }
+};
+store.load();
+
+/* ================================================================
+   音效（WebAudio 合成，无需外部文件）
+================================================================ */
+const snd = {
+  on:true, ctx:null,
+  ac(){ if(!this.ctx) this.ctx=new (window.AudioContext||window.webkitAudioContext)(); return this.ctx; },
+  tone(f,d,type='square',v=.15,delay=0){
+    if(!this.on) return;
+    try{ const c=this.ac(),o=c.createOscillator(),g=c.createGain();
+      o.type=type;o.frequency.value=f;g.gain.value=v;
+      o.connect(g);g.connect(c.destination);
+      const t=c.currentTime+delay;o.start(t);
+      g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+      o.stop(t+d);}catch(e){}
+  },
+  shoot(){ this.tone(880,.08,'square',.12); this.tone(1320,.1,'square',.1,.05); },
+  hit(){ this.tone(220,.15,'sawtooth',.18); },
+  wrong(){ this.tone(160,.25,'sawtooth',.2); this.tone(120,.3,'sawtooth',.15,.1); },
+  sun(){ this.tone(1040,.1,'sine',.15); this.tone(1560,.15,'sine',.12,.08); },
+  plant(){ this.tone(520,.1,'triangle',.15); },
+  boss(){ this.tone(90,.5,'sawtooth',.25); this.tone(70,.6,'sawtooth',.2,.2); },
+  win(){ [523,659,784,1047].forEach((f,i)=>this.tone(f,.25,'triangle',.18,i*.15)); },
+  lose(){ [400,300,200,120].forEach((f,i)=>this.tone(f,.3,'sawtooth',.18,i*.2)); }
+};
+
+/* 朗读单词 */
+function speak(w){
+  if(!('speechSynthesis' in window)) return;
+  try{ speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(w); u.lang='en-US'; u.rate=.9;
+    speechSynthesis.speak(u);}catch(e){}
+}
+
+/* ================================================================
+   开始界面逻辑
+================================================================ */
+const $=s=>document.querySelector(s);
+const BOOKS=Object.keys(VOCAB);
+let selBook=BOOKS[0], selUnits=new Set([0]), diff=0, wrongMode=false;
+
+function unitPct(bk,ui){
+  const ws=VOCAB[bk].units[ui].words;
+  const m=ws.filter(w=>store.mastered(w[0])).length;
+  return Math.round(m/ws.length*100);
+}
+function renderBooks(){
+  $('#bookBtns').innerHTML=BOOKS.map(b=>
+    `<button class="bookBtn ${b===selBook?'sel':''}" data-b="${b}">${VOCAB[b].name}</button>`).join('');
+  document.querySelectorAll('.bookBtn').forEach(btn=>btn.onclick=()=>{
+    selBook=btn.dataset.b; selUnits=new Set([0]); wrongMode=false; renderBooks(); renderUnits();
+  });
+  let tot=0,mas=0;
+  BOOKS.forEach(b=>VOCAB[b].units.forEach(u=>u.words.forEach(w=>{tot++;if(store.mastered(w[0]))mas++})));
+  $('#totalStat').textContent=`三年词库共 ${tot} 词 ｜ 已掌握 ${mas} 词（${Math.round(mas/tot*100)}%）｜ 错词本 ${Object.keys(store.wrong).length} 词`;
+}
+function renderUnits(){
+  const us=VOCAB[selBook].units;
+  $('#unitGrid').innerHTML=us.map((u,i)=>
+    `<div class="unitChk ${selUnits.has(i)?'sel':''}" data-i="${i}">
+      <span>${selUnits.has(i)?'✅':'⬜'}</span><span>${u.name}（${u.words.length}词）</span>
+      <span class="pct">${unitPct(selBook,i)}%</span></div>`).join('');
+  document.querySelectorAll('.unitChk').forEach(el=>el.onclick=()=>{
+    const i=+el.dataset.i;
+    selUnits.has(i)?selUnits.delete(i):selUnits.add(i);
+    wrongMode=false; renderUnits();
+  });
+  $('#startBtn').disabled = !wrongMode && selUnits.size===0;
+}
+$('#selAll').onclick=()=>{selUnits=new Set(VOCAB[selBook].units.map((_,i)=>i));wrongMode=false;renderUnits()};
+$('#selNone').onclick=()=>{selUnits=new Set();renderUnits()};
+$('#wrongBtn').onclick=()=>{
+  if(Object.keys(store.wrong).length===0){alert('错词本是空的！先去打几局吧。');return;}
+  wrongMode=true; $('#startBtn').disabled=false;
+  $('#wrongBtn').textContent=`💀 错词复仇战已选中（${Object.keys(store.wrong).length}词）`;
+  setTimeout(()=>$('#wrongBtn').textContent='💀 错词复仇战（只打错过的词）',1500);
+  startGame();
+};
+document.querySelectorAll('.diffBtn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.diffBtn').forEach(x=>x.classList.remove('sel'));
+  b.classList.add('sel'); diff=+b.dataset.d;
+});
+$('#startBtn').onclick=()=>startGame();
+
+/* ================================================================
+   游戏核心
+================================================================ */
+const DIFF=[
+  {speed:9, spawnMs:6500, minGap:3200, name:'轻松'},
+  {speed:13,spawnMs:5000, minGap:2400, name:'普通'},
+  {speed:18,spawnMs:3600, minGap:1800, name:'地狱'}
+];
+const PLANTS=[
+  {id:'sun', ico:'🌻',nm:'向日葵',cost:50, tip:'每10秒掉落一个太阳（+25☀️），自动放置'},
+  {id:'nut', ico:'🥜',nm:'坚果墙',cost:75, tip:'点击一行放置，挡住僵尸争取答题时间'},
+  {id:'ice', ico:'🧊',nm:'寒冰菇',cost:100,tip:'全场僵尸冻住5秒，抓紧答题！'},
+  {id:'boom',ico:'🍒',nm:'樱桃炸弹',cost:200,tip:'炸飞全场僵尸！（被炸僵尸的单词会重新排队）'}
+];
+
+const game={
+  running:false, zombies:[], plants:[], queue:[], pool:[],
+  sun:50, kills:0, streak:0, best:0, wrongWords:{}, killSinceBoss:0,
+  spawnTimer:0, lastT:0, raf:0, armed:null, sunflowers:0, sunTimer:0,
+  frozen:0, targetZ:null, answered:0, totalWords:0, allWords:[],
+
+  buildPool(){
+    this.pool=[]; this.allWords=[];
+    if(wrongMode){
+      // 错词模式：从所有册中找出错词
+      BOOKS.forEach(b=>VOCAB[b].units.forEach(u=>u.words.forEach(w=>{
+        this.allWords.push(w);
+        if(store.wrong[w[0]]!==undefined) this.pool.push(w);
+      })));
+    }else{
+      VOCAB[selBook].units.forEach((u,i)=>{ u.words.forEach(w=>this.allWords.push(w));
+        if(selUnits.has(i)) u.words.forEach(w=>this.pool.push(w)); });
+    }
+    // 洗牌
+    for(let i=this.pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[this.pool[i],this.pool[j]]=[this.pool[j],this.pool[i]];}
+    this.queue=[...this.pool]; this.totalWords=this.pool.length;
+  },
+
+  start(){
+    this.buildPool();
+    if(this.queue.length<4){alert('本局词太少（不足4个），多选几个单元吧！');return false;}
+    this.zombies=[];this.plants=[];this.sun=50;this.kills=0;this.streak=0;this.best=0;
+    this.wrongWords={};this.killSinceBoss=0;this.spawnTimer=0;this.armed=null;
+    this.sunflowers=0;this.sunTimer=0;this.frozen=0;this.targetZ=null;this.answered=0;
+    $('#lawn').querySelectorAll('.zombie,.plant,.pea,.boom,.sunDrop,.floatTxt').forEach(e=>e.remove());
+    // 车道
+    if(!$('#lawn').querySelector('.lane')){
+      for(let i=0;i<5;i++){const l=document.createElement('div');l.className='lane';l.style.top=(i*20)+'%';l.dataset.lane=i;
+        l.onclick=()=>this.laneClick(i); $('#lawn').insertBefore(l,$('#houseCol'));}
+    }
+    this.renderShop(); this.hud();
+    this.spawnZombie(); // 立即来一只
+    this.running=true; this.lastT=performance.now();
+    this.raf=requestAnimationFrame(t=>this.tick(t));
+    this.nextQuestion();
+    return true;
+  },
+
+  /* ---------- 僵尸 ---------- */
+  spawnZombie(){
+    if(!this.queue.length) return;
+    const w=this.queue.shift();
+    const boss = this.killSinceBoss>=7 && this.kills>0;
+    if(boss) this.killSinceBoss=0;
+    const lane=Math.floor(Math.random()*5);
+    const el=document.createElement('div');
+    el.className='zombie'+(boss?' boss':'');
+    el.innerHTML=`<div class="wtag"></div><div class="body">${boss?'🧟‍♂️':(Math.random()<.5?'🧟':'🧟‍♀️')}</div><div class="hpbar"><i style="width:100%"></i></div>`;
+    $('#lawn').appendChild(el);
+    const z={w, lane, x:104, hp:boss?2:1, maxHp:boss?2:1, boss, el,
+      speed:DIFF[diff].speed*(boss?.6:(0.85+Math.random()*.4))};
+    el.style.top=`calc(${lane*20}% + 8px)`; el.style.left=z.x+'%';
+    this.zombies.push(z);
+    if(boss){snd.boss(); this.float('⚠️ 巨人僵尸！需要拼写！',50,lane);}
+    this.updateTags();
+  },
+
+  updateTags(){
+    // 最靠前(左)的僵尸是当前目标
+    let t=null;
+    this.zombies.forEach(z=>{ if(!t||z.x<t.x) t=z; });
+    if(t!==this.targetZ){ this.targetZ=t; this.nextQuestion(); }
+    this.zombies.forEach(z=>{
+      z.el.classList.toggle('target',z===this.targetZ);
+      z.el.querySelector('.wtag').textContent = z===this.targetZ ? (z.boss?'BOSS 拼写!':'👇答题击杀') : '…';
+    });
+  },
+
+  /* ---------- 答题 ---------- */
+  nextQuestion(){
+    const z=this.targetZ;
+    if(!z){ $('#quizWord').textContent='—'; $('#quizHint').textContent='等待僵尸出现…';
+      $('#optWrap').innerHTML=''; $('#spellWrap').style.display='none'; return; }
+    const [en,pos,cn]=z.w;
+    if(z.boss){
+      // 拼写题：显示中文，输入英文
+      $('#quizWord').innerHTML=`${cn} <span style="font-size:16px;color:#d9c6a8">${pos}</span>`;
+      $('#quizHint').textContent=`巨人僵尸！拼写这个单词（首字母 ${en[0].toUpperCase()}，共 ${en.length} 个字母）需击中 ${z.hp} 次`;
+      $('#optWrap').innerHTML=''; $('#spellWrap').style.display='flex';
+      const inp=$('#spellInput'); inp.value=''; inp.focus();
+    }else{
+      $('#quizWord').innerHTML=`${en} <button id="speakBtn" title="朗读">🔊</button>`;
+      $('#quizHint').textContent=pos+'  选出正确的中文意思（按 1-4 键更快！）';
+      $('#speakBtn') && ($('#speakBtn').onclick=e=>{e.stopPropagation();speak(en)});
+      speak(en);
+      // 干扰项
+      const opts=[cn]; const others=this.allWords.filter(x=>x[2]!==cn);
+      while(opts.length<4&&others.length){
+        const c=others.splice(Math.floor(Math.random()*others.length),1)[0][2];
+        if(!opts.includes(c))opts.push(c);
+      }
+      for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];}
+      $('#spellWrap').style.display='none';
+      $('#optWrap').innerHTML=opts.map((o,i)=>
+        `<button class="optBtn" data-c="${o===cn?1:0}"><span class="k">${i+1}</span>${o}</button>`).join('');
+      $('#optWrap').querySelectorAll('.optBtn').forEach(b=>b.onclick=()=>this.answer(b));
+    }
+  },
+
+  answer(btn){
+    if(!this.running||!this.targetZ||this.targetZ.boss) return;
+    const ok=btn.dataset.c==='1';
+    if(ok){ btn.classList.add('right'); this.hitZombie(this.targetZ); }
+    else{
+      btn.classList.add('wrong');
+      $('#optWrap').querySelectorAll('.optBtn').forEach(b=>{if(b.dataset.c==='1')b.classList.add('right')});
+      this.missed();
+    }
+  },
+
+  spellSubmit(){
+    const z=this.targetZ; if(!this.running||!z||!z.boss) return;
+    const v=$('#spellInput').value.trim().toLowerCase();
+    if(!v) return;
+    if(v===z.w[0].toLowerCase()){ this.hitZombie(z); }
+    else{ this.missed(); $('#spellInput').value=''; $('#quizHint').textContent=`❌ 不对！再想想：${z.w[2]}（${z.w[0][0].toUpperCase()}${'_'.repeat(z.w[0].length-1)}）`; }
+  },
+
+  hitZombie(z){
+    snd.shoot();
+    this.shootPea(z,()=>{
+      z.hp--;
+      if(z.hp<=0){ this.killZombie(z,true); }
+      else{ // boss 第二击
+        z.el.querySelector('.hpbar i').style.width=(z.hp/z.maxHp*100)+'%';
+        snd.hit(); this.float('💢 还差一击！',z.x,z.lane);
+        $('#spellInput').value=''; $('#quizHint').textContent=`好样的！再拼一次击杀它！`;
+        $('#spellInput').focus();
+      }
+    });
+  },
+
+  killZombie(z,byAnswer){
+    snd.hit();
+    const idx=this.zombies.indexOf(z); if(idx>-1)this.zombies.splice(idx,1);
+    this.boomAt(z.x,z.lane,'💥');
+    z.el.remove();
+    if(byAnswer){
+      this.kills++; this.killSinceBoss++; this.answered++;
+      this.streak++; this.best=Math.max(this.best,this.streak);
+      const gain=25+(z.boss?50:0)+Math.min(this.streak*5,50);
+      this.sun+=gain; snd.sun();
+      this.float(`+${gain}☀️ ${this.streak>2?'连击x'+this.streak+'!':''}`,z.x,z.lane);
+      store.hit(z.w[0]);
+    }else{
+      // 樱桃炸的：单词回队列
+      this.queue.push(z.w);
+    }
+    this.hud(); this.updateTags();
+    this.checkWin();
+  },
+
+  missed(){
+    const z=this.targetZ; if(!z)return;
+    snd.wrong(); this.streak=0;
+    store.miss(z.w[0],`${z.w[0]} ${z.w[1]} ${z.w[2]}`);
+    this.wrongWords[z.w[0]]=z.w;
+    z.x=Math.max(6,z.x-9); z.el.style.left=z.x+'%'; // 猛冲
+    this.float('😱 僵尸冲刺!',z.x,z.lane);
+    this.hud();
+    if(!z.boss) setTimeout(()=>this.nextQuestion(),700);
+  },
+
+  /* ---------- 植物 ---------- */
+  renderShop(){
+    $('#shop').innerHTML=PLANTS.map(p=>
+      `<button class="plantCard" data-p="${p.id}">
+        <div class="ico">${p.ico}</div><div class="nm">${p.nm}</div>
+        <div class="cost">☀️${p.cost}</div><div class="tip">${p.tip}</div></button>`).join('');
+    $('#shop').querySelectorAll('.plantCard').forEach(c=>c.onclick=()=>this.buy(c.dataset.p));
+    this.shopState();
+  },
+  shopState(){
+    $('#shop').querySelectorAll('.plantCard').forEach(c=>{
+      const p=PLANTS.find(x=>x.id===c.dataset.p);
+      c.classList.toggle('afford',this.sun>=p.cost);
+      c.classList.toggle('dim',this.sun<p.cost);
+      c.classList.toggle('armed',this.armed===p.id);
+    });
+  },
+  buy(id){
+    const p=PLANTS.find(x=>x.id===id);
+    if(this.sun<p.cost) { snd.wrong(); return; }
+    if(id==='nut'){ // 需要选行
+      this.armed=this.armed==='nut'?null:'nut';
+      document.querySelectorAll('.lane').forEach(l=>l.classList.toggle('pickable',this.armed==='nut'));
+      this.shopState(); return;
+    }
+    this.sun-=p.cost; snd.plant();
+    if(id==='sun'){
+      this.sunflowers++;
+      const el=document.createElement('div');el.className='plant';el.innerHTML='🌻';
+      el.style.left=(8+this.sunflowers*5)+'%'; el.style.top='-2%';
+      $('#lawn').appendChild(el);
+      this.float('🌻 向日葵开始产阳光！',20,0);
+    }
+    if(id==='ice'){
+      this.frozen=5; snd.tone(1800,.4,'sine',.2);
+      this.zombies.forEach(z=>{z.el.querySelector('.body').style.filter='hue-rotate(160deg) brightness(1.4)';});
+      this.float('🧊 全场冻结 5 秒！',45,2);
+    }
+    if(id==='boom'){
+      snd.boss(); const zs=[...this.zombies];
+      zs.forEach(z=>{this.boomAt(z.x,z.lane,'🍒💥');this.killZombie(z,false);});
+      this.float('🍒 BOOM！！',45,2);
+    }
+    this.hud();
+  },
+  laneClick(lane){
+    if(this.armed!=='nut')return;
+    const p=PLANTS.find(x=>x.id==='nut');
+    if(this.sun<p.cost)return;
+    this.sun-=p.cost; this.armed=null; snd.plant();
+    document.querySelectorAll('.lane').forEach(l=>l.classList.remove('pickable'));
+    const el=document.createElement('div');el.className='plant';
+    el.innerHTML='🥜<div class="php"><i style="width:100%"></i></div>';
+    el.style.left='7%'; el.style.top=`calc(${lane*20}% + 14px)`;
+    $('#lawn').appendChild(el);
+    this.plants.push({type:'nut',lane,hp:6,maxHp:6,el,x:7});
+    this.hud();
+  },
+
+  /* ---------- 特效 ---------- */
+  shootPea(z,cb){
+    const lawn=$('#lawn');
+    const pea=document.createElement('div');pea.className='pea';pea.textContent='🫛';
+    pea.style.left='6%'; pea.style.top=`calc(${z.lane*20}% + 26px)`;
+    lawn.appendChild(pea);
+    const startX=6,endX=z.x,dur=260,t0=performance.now();
+    const anim=t=>{ const k=Math.min(1,(t-t0)/dur);
+      pea.style.left=(startX+(endX-startX)*k)+'%';
+      if(k<1)requestAnimationFrame(anim);else{pea.remove();cb();}};
+    requestAnimationFrame(anim);
+  },
+  boomAt(x,lane,txt){
+    const b=document.createElement('div');b.className='boom';b.textContent=txt;
+    b.style.left=x+'%';b.style.top=`calc(${lane*20}% + 8px)`;
+    $('#lawn').appendChild(b); setTimeout(()=>b.remove(),550);
+  },
+  float(txt,x,lane){
+    const f=document.createElement('div');f.className='floatTxt';f.textContent=txt;
+    f.style.left=Math.min(75,x)+'%';f.style.top=`calc(${lane*20}% + 4px)`;f.style.color='#ffe95e';
+    $('#lawn').appendChild(f); setTimeout(()=>f.remove(),1050);
+  },
+  dropSun(){
+    const s=document.createElement('div');s.className='sunDrop';s.textContent='☀️';
+    s.style.left=(15+Math.random()*70)+'%'; s.style.top=(10+Math.random()*70)+'%';
+    s.onclick=()=>{this.sun+=25;snd.sun();this.hud();s.remove();
+      this.float('+25☀️',parseFloat(s.style.left),Math.floor(parseFloat(s.style.top)/20));};
+    $('#lawn').appendChild(s);
+    setTimeout(()=>s.remove(),6000);
+  },
+
+  /* ---------- 主循环 ---------- */
+  tick(t){
+    if(!this.running)return;
+    const dt=Math.min(.1,(t-this.lastT)/1000); this.lastT=t;
+
+    // 冻结计时
+    if(this.frozen>0){ this.frozen-=dt;
+      if(this.frozen<=0) this.zombies.forEach(z=>z.el.querySelector('.body').style.filter='');
+    }
+
+    // 僵尸移动
+    if(this.frozen<=0){
+      for(const z of [...this.zombies]){
+        // 坚果阻挡
+        const nut=this.plants.find(p=>p.type==='nut'&&p.lane===z.lane&&p.hp>0&&z.x<=p.x+5&&z.x>=p.x);
+        if(nut){
+          nut.chew=(nut.chew||0)+dt;
+          if(nut.chew>1){nut.chew=0;nut.hp--; nut.el.querySelector('.php i').style.width=(nut.hp/nut.maxHp*100)+'%';
+            if(nut.hp<=0){nut.el.remove();this.plants.splice(this.plants.indexOf(nut),1);}}
+          continue;
+        }
+        z.x-=z.speed*dt*(0.55+diff*.1);
+        z.el.style.left=z.x+'%';
+        if(z.x<=5){ this.gameOver(false); return; }
+      }
+    }
+
+    // 生成
+    this.spawnTimer+=dt*1000;
+    const cap=diff===2?6:(diff===1?5:4);
+    if(this.spawnTimer>DIFF[diff].spawnMs && this.zombies.length<cap && this.queue.length){
+      this.spawnTimer=0; this.spawnZombie();
+    }
+    // 场上没僵尸但还有词 → 立即出
+    if(this.zombies.length===0&&this.queue.length){this.spawnZombie();}
+
+    // 向日葵产阳光
+    if(this.sunflowers>0){ this.sunTimer+=dt;
+      if(this.sunTimer>10/this.sunflowers){this.sunTimer=0;this.dropSun();}}
+
+    this.raf=requestAnimationFrame(tt=>this.tick(tt));
+  },
+
+  hud(){
+    $('#sunCount').textContent=this.sun;
+    $('#leftCount').textContent=this.queue.length+this.zombies.length;
+    $('#killCount').textContent=this.kills;
+    $('#streakTag').textContent='x'+this.streak;
+    this.shopState();
+  },
+
+  checkWin(){
+    if(this.queue.length===0&&this.zombies.length===0) this.gameOver(true);
+  },
+
+  gameOver(win){
+    this.running=false; cancelAnimationFrame(this.raf);
+    const wrongs=Object.values(this.wrongWords);
+    const wl=wrongs.length? wrongs.map(w=>`<div>❌ <b>${w[0]}</b> ${w[1]} ${w[2]}</div>`).join('')
+      : '<div>🎉 本局零失误，全部答对！</div>';
+    if(win){ snd.win();
+      $('#winStats').innerHTML=`击杀 <b>${this.kills}</b> 只僵尸 ｜ 最高连击 <b>x${this.best}</b> ｜ 答错 <b>${wrongs.length}</b> 词<br>进度已保存，答对2次的单词计入「已掌握」`;
+      $('#winWrong').innerHTML='<b style="color:#ffd93b">本局错词（已加入错词本）：</b>'+wl;
+      $('#ovWin').classList.add('active');
+    }else{ snd.lose();
+      $('#loseStats').innerHTML=`坚持击杀了 <b>${this.kills}</b> 只僵尸 ｜ 还剩 <b>${this.queue.length+this.zombies.length}</b> 词未消灭<br>提示：多买🥜坚果墙和🧊寒冰菇争取时间！`;
+      $('#loseWrong').innerHTML='<b style="color:#ffd93b">本局错词（已加入错词本）：</b>'+wl;
+      $('#ovLose').classList.add('active');
+    }
+  },
+  restart(){
+    $('#ovWin').classList.remove('active');$('#ovLose').classList.remove('active');
+    this.start();
+  },
+  backHome(){
+    $('#ovWin').classList.remove('active');$('#ovLose').classList.remove('active');
+    this.running=false;cancelAnimationFrame(this.raf);
+    wrongMode=false;
+    $('#scrGame').classList.remove('active');$('#scrStart').classList.add('active');
+    renderBooks();renderUnits();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+  }
+};
+
+function startGame(){
+  $('#scrStart').classList.remove('active');
+  $('#scrGame').classList.add('active');
+  if(!game.start()){ game.backHome(); }
+}
+
+/* 事件 */
+$('#spellGo').onclick=()=>game.spellSubmit();
+$('#spellInput').addEventListener('keydown',e=>{if(e.key==='Enter')game.spellSubmit()});
+$('#quitBtn').onclick=()=>game.backHome();
+$('#sndBtn').onclick=()=>{snd.on=!snd.on;$('#sndBtn').textContent=snd.on?'🔊 音效':'🔇 静音'};
+document.addEventListener('keydown',e=>{
+  if(!game.running||document.activeElement===$('#spellInput'))return;
+  const n=parseInt(e.key);
+  if(n>=1&&n<=4){const b=$('#optWrap').querySelectorAll('.optBtn')[n-1];if(b)b.click();}
+});
+
+renderBooks();renderUnits();
+</script>
+</body>
+</html>
